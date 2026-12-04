@@ -1,6 +1,8 @@
 """Cliente isolado de comunicação com a API do Google Gemini."""
 
-from typing import Any, Callable, Optional
+import logging
+import time
+from typing import Any, Callable, Dict, Optional
 
 from google import genai
 import httpx2
@@ -31,6 +33,17 @@ def _redact_secret(text: str, secret: str) -> str:
     if secret and secret in text:
         return text.replace(secret, "[REDACTED]")
     return text
+
+
+def _build_generation_config(config: AppConfig) -> Dict[str, Any]:
+    gen_config: Dict[str, Any] = {
+        "max_output_tokens": config.max_output_tokens,
+    }
+    if config.temperature is not None:
+        gen_config["temperature"] = config.temperature
+    if config.thinking_level is not None:
+        gen_config["thinking_level"] = config.thinking_level
+    return gen_config
 
 
 def _map_sdk_exception(exc: Exception, api_key: str) -> TriadorError:
@@ -92,23 +105,45 @@ def call_gemini_triage(
     config: AppConfig,
     prompt: TriagePrompt,
     client_factory: Optional[ClientFactory] = None,
+    logger: Optional[logging.Logger] = None,
 ) -> Any:
     """Executa a chamada ao modelo Gemini usando a configuração e o prompt preparados."""
+    log = logger or logging.getLogger("triador")
     factory = client_factory or _default_client_factory
     client = factory(config.api_key)
+    generation_config = _build_generation_config(config)
+
+    started_at = time.monotonic()
+    log.info(
+        "Iniciando chamada ao LLM | model=%s max_output_tokens=%s timeout_s=%s",
+        config.model,
+        config.max_output_tokens,
+        config.timeout_seconds,
+    )
 
     try:
-        return client.interactions.create(
+        response = client.interactions.create(
             model=config.model,
             input=prompt.user_prompt,
             system_instruction=prompt.system_instruction,
-            generation_config={"max_output_tokens": config.max_output_tokens},
+            generation_config=generation_config,
             timeout=config.timeout_seconds,
         )
+        elapsed_ms = int((time.monotonic() - started_at) * 1000)
+        log.info("Chamada ao LLM concluída | duration_ms=%d", elapsed_ms)
+        return response
     except TriadorError:
         raise
     except Exception as exc:
-        raise _map_sdk_exception(exc, config.api_key) from exc
+        elapsed_ms = int((time.monotonic() - started_at) * 1000)
+        mapped = _map_sdk_exception(exc, config.api_key)
+        log.warning(
+            "Falha na chamada ao LLM | error_type=%s detail=%s duration_ms=%d",
+            type(mapped).__name__,
+            mapped.detail,
+            elapsed_ms,
+        )
+        raise mapped from exc
     finally:
         close_fn = getattr(client, "close", None)
         if callable(close_fn):
