@@ -80,7 +80,7 @@ pip install -r requirements.txt
    GEMINI_API_KEY=sua_chave_aqui
    GEMINI_MODEL=gemini-4-hydrogen
    LLM_TIMEOUT_SECONDS=30
-   LLM_MAX_OUTPUT_TOKENS=400
+   LLM_MAX_OUTPUT_TOKENS=1200
    LLM_TEMPERATURE=0.2
    LLM_THINKING_LEVEL=low
    LOG_LEVEL=INFO
@@ -107,7 +107,7 @@ python app.py "Bom dia, o pc da recepcao nao abre o sistema de notas desde cedo 
 
 Alterando parâmetros do modelo e logs **sem modificar o código-fonte**:
 ```bash
-python app.py --model gemini-4-hydrogen --max-tokens 250 --temperature 0.1 --thinking-level minimal --timeout 20 --verbose "Impressora do financeiro piscando luz laranja"
+python app.py --model gemini-4-hydrogen --max-tokens 900 --temperature 0.1 --thinking-level low --timeout 20 --verbose "Impressora do financeiro piscando luz laranja"
 ```
 
 Para consultar todas as flags disponíveis:

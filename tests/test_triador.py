@@ -229,6 +229,20 @@ def test_call_gemini_triage_maps_invalid_credential_without_leaking_secret() -> 
     assert secret not in exc_info.value.detail
 
 
+def test_call_gemini_triage_maps_invalid_request_400_to_configuration_error() -> None:
+    config = AppConfig(api_key="chave-simulada")
+    prompt = build_triage_prompt("Teste 400")
+
+    class FakeInvalidRequest(Exception):
+        status_code = 400
+
+    def failing_handler(**_):
+        raise FakeInvalidRequest("Thinking level THINKING_LEVEL_MINIMAL is not supported")
+
+    with pytest.raises(ConfigurationError):
+        call_gemini_triage(config, prompt, client_factory=lambda _: _FakeClient(failing_handler))
+
+
 @pytest.mark.parametrize(
     ("exc_factory", "expected_error"),
     [
@@ -272,6 +286,13 @@ def test_call_gemini_triage_maps_service_unavailable() -> None:
 def test_parse_triage_response_rejects_empty_or_failed_responses(bad_interaction) -> None:
     with pytest.raises(UnexpectedResponseError):
         parse_triage_response(bad_interaction)
+
+
+def test_parse_triage_response_flags_incomplete_output() -> None:
+    partial = SimpleNamespace(id="int-002", status="incomplete", output_text="Resumo: cortado", usage=None)
+    result = parse_triage_response(partial)
+    assert result.truncated is True
+    assert result.content == "Resumo: cortado"
 
 
 def test_run_cli_returns_nonzero_on_empty_input(monkeypatch, tmp_path, capsys) -> None:

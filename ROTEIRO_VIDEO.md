@@ -26,7 +26,7 @@
    - Narre a entrada enviada, o modelo chamado (`gemini-4-hydrogen`) e os 4 campos exibidos na resposta + contagem de tokens.
    - Mostre rapidamente que é possível trocar parâmetros sem mexer no código, por exemplo:
      ```powershell
-     python app.py --max-tokens 250 --thinking-level minimal --verbose "Meu notebook nao conecta no wifi da reuniao"
+     python app.py --max-tokens 900 --thinking-level low --verbose "Meu notebook nao conecta no wifi da reuniao"
      ```
 
 4. **Tratamento de falha ao vivo (2:25 – 3:15):**

@@ -12,6 +12,11 @@ def present_result(result: TriageResult, stream: Optional[TextIO] = None) -> Non
     target = stream if stream is not None else sys.stdout
     print("\n=== Resultado da Triagem ===", file=target)
     print(result.content, file=target)
+    if result.truncated:
+        print(
+            "\n[Aviso] A resposta foi interrompida pelo limite de tokens (aumente --max-tokens ou LLM_MAX_OUTPUT_TOKENS).",
+            file=target,
+        )
     if result.total_tokens is not None:
         print(f"\n[Tokens totais: {result.total_tokens}]", file=target)
 

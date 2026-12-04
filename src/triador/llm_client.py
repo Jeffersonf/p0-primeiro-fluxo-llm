@@ -83,6 +83,12 @@ def _map_sdk_exception(exc: Exception, api_key: str) -> TriadorError:
             detail=f"HTTP {status_code}",
         )
 
+    if status_code == 400:
+        return ConfigurationError(
+            "Parâmetro inválido na solicitação ao modelo. Verifique GEMINI_MODEL, LLM_THINKING_LEVEL e demais configurações.",
+            detail=f"HTTP {status_code}",
+        )
+
     if status_code == 404:
         return ConfigurationError(
             "Modelo configurado não encontrado na API. Verifique o valor de GEMINI_MODEL.",

@@ -13,6 +13,7 @@ class TriageResult:
     content: str
     interaction_id: Optional[str] = None
     total_tokens: Optional[int] = None
+    truncated: bool = False
 
 
 def parse_triage_response(interaction: Any) -> TriageResult:
@@ -42,4 +43,5 @@ def parse_triage_response(interaction: Any) -> TriageResult:
         content=output_text.strip(),
         interaction_id=interaction_id,
         total_tokens=total_tokens,
+        truncated=(status == "incomplete"),
     )
